@@ -1,0 +1,52 @@
+[general]
+language = "zh-CN"
+theme = "Dark"
+scale = 1.0
+start_minimized = false
+close_to_tray = true
+autostart = false
+
+[migrate]
+default_target = 'D:\Anchorpoint'
+verify_level = "standard"
+concurrency = 4
+speed_limit_mbps = 0
+keep_source_hours = 24
+dry_run_default = false
+
+[link]
+default_type = "junction"
+allow_symlink = false
+lock_cache_name = true
+confirm_before_remove = true
+patrol_hours = 24
+
+[compress]
+default_level = "balanced"
+skip_compressed = true
+
+[scan]
+engine = "Auto"
+exclude = [
+    'C:\Windows',
+    'C:\ProgramData\Package Cache',
+]
+use_cache = true
+cache_hours = 12
+
+[safety]
+protected = [
+    'C:\Windows',
+    'C:\Program Files',
+    'C:\Program Files (x86)',
+    'C:\ProgramData\Microsoft',
+]
+write_manifest = true
+advanced_mode = false
+
+[storage]
+log_retention_days = 30
+
+[developer]
+enabled = false
+debug_log = false

@@ -1,0 +1,18 @@
+[package]
+name = "anchorpoint-mover"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+anchorpoint-core = { workspace = true }
+anchorpoint-platform = { workspace = true }
+anchorpoint-engine = { workspace = true }
+sha2 = { workspace = true }
+rayon = { workspace = true }
+parking_lot = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+anchorpoint-engine = { workspace = true }

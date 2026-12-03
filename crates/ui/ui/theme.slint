@@ -1,0 +1,199 @@
+// 主题 token：三套主题共用同一组语义名，切换只改值
+
+export global Theme {
+    // 三套主题的取值由 Rust 侧注入，这里给默认（暗黑）
+    in-out property <color> bg: #0F1115;
+    in-out property <color> sidebar: #0B0D11;
+    in-out property <color> card: #171A21;
+    in-out property <color> card-hover: #1E222B;
+    in-out property <color> border: #262B36;
+    in-out property <color> accent: #4C8DFF;
+    in-out property <color> accent-soft: #1A2740;
+    in-out property <color> text-primary: #E8EBF0;
+    in-out property <color> text-secondary: #A0A8B8;
+    in-out property <color> text-muted: #6B7385;
+    in-out property <color> success: #34D399;
+    in-out property <color> warning: #FBBF24;
+    in-out property <color> danger: #F87171;
+
+    // 尺寸 token
+    in-out property <length> radius: 10px;
+    in-out property <length> gap: 12px;
+    in-out property <length> pad: 16px;
+    in-out property <length> font-body: 13px;
+    in-out property <length> font-title: 18px;
+    in-out property <length> font-h1: 24px;
+}
+
+// 侧边栏导航项
+export component NavItem inherits Rectangle {
+    in property <string> label;
+    in property <string> icon;
+    in property <bool> active: false;
+    callback clicked();
+
+    height: 38px;
+    border-radius: 8px;
+    background: active ? Theme.accent-soft : (ta.has-hover ? Theme.card-hover : transparent);
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 10px;
+        alignment: start;
+        Text {
+            text: root.icon;
+            color: root.active ? Theme.accent : Theme.text-muted;
+            font-size: 14px;
+            vertical-alignment: center;
+        }
+        Text {
+            text: root.label;
+            color: root.active ? Theme.accent : Theme.text-secondary;
+            font-size: Theme.font-body;
+            font-weight: root.active ? 600 : 400;
+            vertical-alignment: center;
+        }
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// 通用卡片
+export component Card inherits Rectangle {
+    in property <string> title;
+    in property <string> subtitle;
+
+    background: Theme.card;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: Theme.border;
+
+    VerticalLayout {
+        padding: Theme.pad;
+        spacing: 8px;
+        alignment: start;
+        Text {
+            text: root.title;
+            color: Theme.text-primary;
+            font-size: 15px;
+            font-weight: 600;
+        }
+        if root.subtitle != "" : Text {
+            text: root.subtitle;
+            color: Theme.text-muted;
+            font-size: 12px;
+            wrap: word-wrap;
+        }
+    }
+}
+
+// ── 基础控件：替换 std-widgets，保证三套主题下对比度一致 ──
+
+// 按钮。primary 用于主操作，其余为次要操作。
+export component Btn inherits Rectangle {
+    in property <string> text;
+    in property <bool> primary: false;
+    in property <bool> enabled: true;
+    callback clicked();
+    height: 32px;
+    min-width: 76px;
+    border-radius: 8px;
+    background: !enabled ? Theme.card : (ta.has-hover ? Theme.card-hover : Theme.card);
+    border-width: 1px;
+    border-color: !enabled ? Theme.border : (primary ? Theme.accent : Theme.border);
+
+    Text {
+        text: root.text;
+        color: !root.enabled ? Theme.text-muted : (root.primary ? Theme.accent : Theme.text-primary);
+        font-size: 13px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { if (root.enabled) { root.clicked(); } }
+    }
+}
+
+// 复选框。用自绘方块，避免系统主题下的白底。
+export component Chk inherits Rectangle {
+    in-out property <bool> checked: false;
+    in property <string> label;
+    callback toggled();
+    height: 22px;
+
+    box := Rectangle {
+        x: 0;
+        y: 3px;
+        width: 16px;
+        height: 16px;
+        border-radius: 4px;
+        background: root.checked ? Theme.accent : transparent;
+        border-width: 1px;
+        border-color: root.checked ? Theme.accent : Theme.border;
+        Text {
+            text: "✓";
+            color: Theme.bg;
+            font-size: 11px;
+            font-weight: 700;
+            visible: root.checked;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+    Text {
+        x: 24px;
+        width: parent.width - 24px;
+        height: parent.height;
+        text: root.label;
+        color: Theme.text-secondary;
+        font-size: 12px;
+        vertical-alignment: center;
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.checked = !root.checked; root.toggled(); }
+    }
+}
+
+// 单行输入。Slint 的 TextInput 没有 placeholder，用叠加 Text 实现。
+export component Field inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder;
+    callback edited();
+    callback accepted();
+    height: 32px;
+    border-radius: 8px;
+    background: Theme.card;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.border;
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        input := TextInput {
+            text: root.text;
+            color: Theme.text-primary;
+            font-size: 12px;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            edited => { root.text = self.text; root.edited(); }
+            accepted => { root.accepted(); }
+        }
+    }
+    if root.text == "" : Text {
+        text: root.placeholder;
+        color: Theme.text-muted;
+        font-size: 12px;
+        x: 11px;
+        y: 0;
+        height: parent.height;
+        vertical-alignment: center;
+    }
+}

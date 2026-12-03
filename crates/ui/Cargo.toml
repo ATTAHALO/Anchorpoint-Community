@@ -1,0 +1,22 @@
+[package]
+name = "anchorpoint-ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+anchorpoint-core = { workspace = true }
+anchorpoint-engine = { workspace = true }
+anchorpoint-analyze = { workspace = true }
+# 渲染后端策略：
+#   默认 femtovg(OpenGL) + software(CPU 回退)，覆盖最大多数机器，含远程桌面与老显卡。
+#   如需 Vulkan / DX12 后端，把下面这行换成：
+#     slint = { version = "1", features = ["renderer-femtovg-wgpu", "renderer-software"] }
+#   实测代价：Windows 产物 9.3MB → 12.3MB，编译 1.5 分钟 → 4.5 分钟。
+#   对 2D 界面而言 Vulkan 没有可见收益，仅在新显卡驱动对 GL 支持不佳时才值得。
+slint = { version = "1", features = ["renderer-femtovg", "renderer-software"] }
+anyhow = { workspace = true }
+
+[build-dependencies]
+slint-build = "1"

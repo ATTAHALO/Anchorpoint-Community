@@ -1,0 +1,509 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "id": "doubao",
+      "name": "豆包",
+      "vendor": "字节跳动",
+      "detect": {
+        "process": ["Doubao.exe"],
+        "path": ["%LOCALAPPDATA%\\Doubao"]
+      },
+      "caches": [
+        { "path": "%LOCALAPPDATA%\\Doubao\\User Data", "kind": "data", "lock_name": true, "confidence": "high" },
+        { "path": "%LOCALAPPDATA%\\Doubao\\User Data\\Cache", "kind": "cache", "lock_name": true, "confidence": "high" }
+      ],
+      "note": "缓存目录名由程序硬编码，改名会导致登录态与本地数据丢失"
+    },
+    {
+      "id": "ollama",
+      "name": "Ollama",
+      "vendor": "Ollama",
+      "detect": {
+        "process": ["ollama.exe", "ollama app.exe"],
+        "path": ["%USERPROFILE%\\.ollama"]
+      },
+      "caches": [
+        { "path": "%USERPROFILE%\\.ollama\\models", "kind": "model", "lock_name": true, "confidence": "high" }
+      ],
+      "official_env": { "var": "OLLAMA_MODELS", "desc": "官方支持的模型目录环境变量，优先于建链" },
+      "note": "blobs 目录下的文件被多个模型共享，删除任一模型前必须先查引用关系"
+    },
+    {
+      "id": "lmstudio",
+      "name": "LM Studio",
+      "vendor": "Element Labs",
+      "detect": {
+        "process": ["LM Studio.exe"],
+        "path": ["%USERPROFILE%\\.lmstudio", "%USERPROFILE%\\.cache\\lm-studio"]
+      },
+      "caches": [
+        { "path": "%USERPROFILE%\\.lmstudio\\models", "kind": "model", "lock_name": true, "confidence": "high" },
+        { "path": "%USERPROFILE%\\.cache\\lm-studio\\models", "kind": "model", "lock_name": true, "confidence": "medium" }
+      ],
+      "note": "新版在 .lmstudio\\models，旧版在 .cache\\lm-studio\\models，两处都可能存在"
+    },
+    {
+      "id": "huggingface",
+      "name": "Hugging Face 缓存",
+      "vendor": "Hugging Face",
+      "detect": {
+        "path": ["%USERPROFILE%\\.cache\\huggingface"]
+      },
+      "caches": [
+        { "path": "%USERPROFILE%\\.cache\\huggingface\\hub", "kind": "model", "lock_name": false, "confidence": "high" }
+      ],
+      "official_env": { "var": "HF_HOME", "desc": "官方支持，改动后所有依赖 HF 的工具统一生效" },
+      "note": "支持 hf cache ls/rm/prune/verify 命令，迁移前建议先 verify"
+    },
+    {
+      "id": "comfyui",
+      "name": "ComfyUI",
+      "vendor": "comfyanonymous",
+      "detect": {
+        "process": ["python.exe"],
+        "path": ["%USERPROFILE%\\Documents\\ComfyUI"]
+      },
+      "caches": [
+        { "path": "%USERPROFILE%\\Documents\\ComfyUI\\models", "kind": "model", "lock_name": true, "confidence": "medium" },
+        { "path": "%USERPROFILE%\\Documents\\ComfyUI\\output", "kind": "data", "lock_name": true, "confidence": "medium" }
+      ],
+      "note": "便携版在多一层 ComfyUI_windows_portable 目录；可用 extra_model_paths.yaml 指定外部模型路径，优先于建链"
+    },
+    {
+      "id": "llamacpp",
+      "name": "llama.cpp",
+      "vendor": "ggerganov",
+      "detect": {
+        "process": ["llama-server.exe", "main.exe", "llama-cli.exe"],
+        "path": ["%LOCALAPPDATA%\\llama.cpp"]
+      },
+      "caches": [
+        { "path": "%LOCALAPPDATA%\\llama.cpp", "kind": "cache", "lock_name": true, "confidence": "medium" }
+      ],
+      "note": "编译版与预编译版的缓存位置不同，以实际进程工作目录为准"
+    },
+    {
+      "id": "pytorch",
+      "name": "PyTorch 缓存",
+      "vendor": "Meta",
+      "detect": { "path": ["%USERPROFILE%\\.cache\\torch"] },
+      "caches": [
+        { "path": "%USERPROFILE%\\.cache\\torch", "kind": "cache", "lock_name": true, "confidence": "high" }
+      ],
+      "note": "主要是 hub 下下载的预训练权重，可安全迁移"
+    },
+    {
+      "id": "whisper",
+      "name": "Whisper 模型",
+      "vendor": "OpenAI",
+      "detect": { "path": ["%USERPROFILE%\\.cache\\whisper"] },
+      "caches": [
+        { "path": "%USERPROFILE%\\.cache\\whisper", "kind": "model", "lock_name": true, "confidence": "high" }
+      ],
+      "note": "模型文件较大（large-v3 约 3GB），迁移收益明显"
+    },
+    {
+      "id": "gpt4all",
+      "name": "GPT4All",
+      "vendor": "Nomic",
+      "detect": {
+        "process": ["gpt4all.exe", "GPT4All.exe"],
+        "path": ["%LOCALAPPDATA%\\nomic.ai"]
+      },
+      "caches": [
+        { "path": "%LOCALAPPDATA%\\nomic.ai\\GPT4All", "kind": "model", "lock_name": true, "confidence": "high" }
+      ],
+      "note": ""
+    },
+    {
+      "id": "invokeai",
+      "name": "InvokeAI",
+      "vendor": "Invoke",
+      "detect": {
+        "process": ["invoke.exe"],
+        "path": ["%USERPROFILE%\\invokeai"]
+      },
+      "caches": [
+        { "path": "%USERPROFILE%\\invokeai\\models", "kind": "model", "lock_name": true, "confidence": "high" },
+        { "path": "%USERPROFILE%\\invokeai\\outputs", "kind": "data", "lock_name": true, "confidence": "high" }
+      ],
+      "note": ""
+    },
+    {
+      "id": "jan",
+      "name": "Jan",
+      "vendor": "Menlo",
+      "detect": {
+        "process": ["Jan.exe"],
+        "path": ["%APPDATA%\\Jan"]
+      },
+      "caches": [
+        { "path": "%APPDATA%\\Jan\\data", "kind": "model", "lock_name": true, "confidence": "high" }
+      ],
+      "note": ""
+    },
+    {
+      "id": "cherrystudio",
+      "name": "Cherry Studio",
+      "vendor": "Cherry",
+      "detect": {
+        "process": ["Cherry Studio.exe"],
+        "path": ["%APPDATA%\\CherryStudio"]
+      },
+      "caches": [
+        { "path": "%APPDATA%\\CherryStudio", "kind": "data", "lock_name": true, "confidence": "medium" }
+      ],
+      "note": "聊天记录与配置混合存放，迁移前建议确认无 API Key 明文"
+    },
+    {
+      "id": "chatbox",
+      "name": "Chatbox",
+      "vendor": "Chatbox",
+      "detect": {
+        "process": ["Chatbox.exe"],
+        "path": ["%APPDATA%\\xyz.chatboxapp.app"]
+      },
+      "caches": [
+        { "path": "%APPDATA%\\xyz.chatboxapp.app", "kind": "data", "lock_name": true, "confidence": "medium" }
+      ],
+      "note": ""
+    },
+    {
+      "id": "anythingllm",
+      "name": "AnythingLLM",
+      "vendor": "Mintplex",
+      "detect": {
+        "process": ["AnythingLLM.exe"],
+        "path": ["%APPDATA%\\anythingllm-desktop"]
+      },
+      "caches": [
+        { "path": "%APPDATA%\\anythingllm-desktop", "kind": "data", "lock_name": true, "confidence": "medium" }
+      ],
+      "note": "含向量数据库，迁移时必须整体搬，不可拆分"
+    },
+    {
+      "id": "sdwebui",
+      "name": "Stable Diffusion WebUI",
+      "vendor": "AUTOMATIC1111",
+      "detect": {
+        "process": ["python.exe"],
+        "path": ["%USERPROFILE%\\stable-diffusion-webui"]
+      },
+      "caches": [
+        { "path": "%USERPROFILE%\\stable-diffusion-webui\\models", "kind": "model", "lock_name": true, "confidence": "low" },
+        { "path": "%USERPROFILE%\\stable-diffusion-webui\\outputs", "kind": "data", "lock_name": true, "confidence": "low" }
+      ],
+      "note": "安装位置差异大，建议用程序分析器的快照差分法定位"
+    },
+    {
+      "id": "fooocus",
+      "name": "Fooocus",
+      "vendor": "lllyasviel",
+      "detect": {
+        "process": ["python.exe"],
+        "path": ["%USERPROFILE%\\Fooocus"]
+      },
+      "caches": [
+        { "path": "%USERPROFILE%\\Fooocus\\models", "kind": "model", "lock_name": true, "confidence": "low" }
+      ],
+      "note": ""
+    },
+    {
+      "id": "koboldcpp",
+      "name": "KoboldCpp",
+      "vendor": "LostRuins",
+      "detect": {
+        "process": ["koboldcpp.exe"],
+        "path": ["%USERPROFILE%\\KoboldCpp"]
+      },
+      "caches": [
+        { "path": "%USERPROFILE%\\KoboldCpp\\models", "kind": "model", "lock_name": true, "confidence": "low" }
+      ],
+      "note": "单文件程序，模型目录由启动参数决定"
+    },
+    {
+      "id": "textgenwebui",
+      "name": "Text Generation WebUI",
+      "vendor": "oobabooga",
+      "detect": {
+        "process": ["python.exe"],
+        "path": ["%USERPROFILE%\\text-generation-webui"]
+      },
+      "caches": [
+        { "path": "%USERPROFILE%\\text-generation-webui\\models", "kind": "model", "lock_name": true, "confidence": "low" }
+      ],
+      "note": "支持 --model-dir 参数指定外部目录，优先于建链"
+    },
+    {
+      "id": "wechat",
+      "name": "微信",
+      "vendor": "腾讯",
+      "detect": {
+        "process": ["WeChat.exe", "Weixin.exe"],
+        "path": ["%USERPROFILE%\\Documents\\WeChat Files", "%USERPROFILE%\\Documents\\xwechat_files"]
+      },
+      "caches": [
+        { "path": "%USERPROFILE%\\Documents\\WeChat Files", "kind": "data", "lock_name": true, "confidence": "high" },
+        { "path": "%USERPROFILE%\\Documents\\xwechat_files", "kind": "data", "lock_name": true, "confidence": "high" }
+      ],
+      "note": "微信内置「设置 → 文件管理 → 更改」可官方迁移，优先使用官方功能"
+    },
+    {
+      "id": "qq",
+      "name": "QQ",
+      "vendor": "腾讯",
+      "detect": {
+        "process": ["QQ.exe", "QQNT.exe"],
+        "path": ["%USERPROFILE%\\Documents\\Tencent Files"]
+      },
+      "caches": [
+        { "path": "%USERPROFILE%\\Documents\\Tencent Files", "kind": "data", "lock_name": true, "confidence": "high" }
+      ],
+      "note": "QQNT 新版支持在设置里修改文件保存路径，优先用官方"
+    },
+    {
+      "id": "chrome",
+      "name": "Google Chrome",
+      "vendor": "Google",
+      "detect": {
+        "process": ["chrome.exe"],
+        "path": ["%LOCALAPPDATA%\\Google\\Chrome\\User Data"]
+      },
+      "caches": [
+        { "path": "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Default\\Cache", "kind": "cache", "lock_name": true, "confidence": "high" },
+        { "path": "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Default\\Code Cache", "kind": "cache", "lock_name": true, "confidence": "high" }
+      ],
+      "note": "只迁移 Cache 类子目录；迁移整个 User Data 会导致配置错乱"
+    },
+    {
+      "id": "edge",
+      "name": "Microsoft Edge",
+      "vendor": "Microsoft",
+      "detect": {
+        "process": ["msedge.exe"],
+        "path": ["%LOCALAPPDATA%\\Microsoft\\Edge\\User Data"]
+      },
+      "caches": [
+        { "path": "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\Default\\Cache", "kind": "cache", "lock_name": true, "confidence": "high" },
+        { "path": "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\Default\\Code Cache", "kind": "cache", "lock_name": true, "confidence": "high" }
+      ],
+      "note": "同 Chrome，只迁 Cache 子目录"
+    },
+    {
+      "id": "firefox",
+      "name": "Firefox",
+      "vendor": "Mozilla",
+      "detect": {
+        "process": ["firefox.exe"],
+        "path": ["%APPDATA%\\Mozilla\\Firefox\\Profiles"]
+      },
+      "caches": [
+        { "path": "%LOCALAPPDATA%\\Mozilla\\Firefox\\Profiles", "kind": "cache", "lock_name": true, "confidence": "medium" }
+      ],
+      "note": "缓存实际在 LOCALAPPDATA，配置在 APPDATA，不要混"
+    },
+    {
+      "id": "vscode",
+      "name": "Visual Studio Code",
+      "vendor": "Microsoft",
+      "detect": {
+        "process": ["Code.exe"],
+        "path": ["%APPDATA%\\Code", "%USERPROFILE%\\.vscode"]
+      },
+      "caches": [
+        { "path": "%USERPROFILE%\\.vscode\\extensions", "kind": "resource", "lock_name": true, "confidence": "high" },
+        { "path": "%APPDATA%\\Code\\Cache", "kind": "cache", "lock_name": true, "confidence": "high" },
+        { "path": "%APPDATA%\\Code\\CachedData", "kind": "cache", "lock_name": true, "confidence": "high" }
+      ],
+      "note": "extensions 目录可迁移，但重装 VS Code 时会重建"
+    },
+    {
+      "id": "jetbrains",
+      "name": "JetBrains IDE",
+      "vendor": "JetBrains",
+      "detect": {
+        "process": ["idea64.exe", "pycharm64.exe", "webstorm64.exe", "clion64.exe", "goland64.exe"],
+        "path": ["%LOCALAPPDATA%\\JetBrains"]
+      },
+      "caches": [
+        { "path": "%LOCALAPPDATA%\\JetBrains", "kind": "cache", "lock_name": true, "confidence": "high" }
+      ],
+      "note": "含索引与本地历史，体积常达数十 GB，迁移收益高"
+    },
+    {
+      "id": "steam",
+      "name": "Steam",
+      "vendor": "Valve",
+      "detect": {
+        "process": ["steam.exe"],
+        "path": ["%PROGRAMFILES(X86)%\\Steam"]
+      },
+      "caches": [
+        { "path": "%PROGRAMFILES(X86)%\\Steam\\steamapps", "kind": "resource", "lock_name": true, "confidence": "high" }
+      ],
+      "official_env": { "var": "STEAM_LIBRARY", "desc": "Steam 客户端内置「设置 → 存储 → 添加驱动器」，优先用官方多库" },
+      "note": "官方多库功能最稳，不要对 steamapps 建链"
+    },
+    {
+      "id": "epic",
+      "name": "Epic Games",
+      "vendor": "Epic",
+      "detect": {
+        "process": ["EpicGamesLauncher.exe"],
+        "path": ["%PROGRAMDATA%\\Epic"]
+      },
+      "caches": [
+        { "path": "%PROGRAMDATA%\\Epic\\UnrealEngineLauncher\\LauncherInstalled.dat", "kind": "data", "lock_name": true, "confidence": "low" }
+      ],
+      "note": "游戏安装位置在客户端内可改，不需要建链"
+    },
+    {
+      "id": "discord",
+      "name": "Discord",
+      "vendor": "Discord",
+      "detect": {
+        "process": ["Discord.exe"],
+        "path": ["%APPDATA%\\discord"]
+      },
+      "caches": [
+        { "path": "%APPDATA%\\discord\\Cache", "kind": "cache", "lock_name": true, "confidence": "high" },
+        { "path": "%APPDATA%\\discord\\Code Cache", "kind": "cache", "lock_name": true, "confidence": "high" }
+      ],
+      "note": "只迁 Cache 子目录"
+    },
+    {
+      "id": "telegram",
+      "name": "Telegram Desktop",
+      "vendor": "Telegram",
+      "detect": {
+        "process": ["Telegram.exe"],
+        "path": ["%APPDATA%\\Telegram Desktop"]
+      },
+      "caches": [
+        { "path": "%APPDATA%\\Telegram Desktop\\tdata", "kind": "data", "lock_name": true, "confidence": "high" }
+      ],
+      "note": "tdata 是登录态，迁移时程序必须完全退出"
+    },
+    {
+      "id": "obsidian",
+      "name": "Obsidian",
+      "vendor": "Obsidian",
+      "detect": {
+        "process": ["Obsidian.exe"],
+        "path": ["%APPDATA%\\obsidian"]
+      },
+      "caches": [
+        { "path": "%APPDATA%\\obsidian\\Cache", "kind": "cache", "lock_name": true, "confidence": "medium" }
+      ],
+      "note": "笔记库位置由用户自选，不属于缓存"
+    },
+    {
+      "id": "notion",
+      "name": "Notion",
+      "vendor": "Notion",
+      "detect": {
+        "process": ["Notion.exe"],
+        "path": ["%APPDATA%\\Notion"]
+      },
+      "caches": [
+        { "path": "%APPDATA%\\Notion\\Cache", "kind": "cache", "lock_name": true, "confidence": "medium" }
+      ],
+      "note": ""
+    },
+    {
+      "id": "docker",
+      "name": "Docker Desktop",
+      "vendor": "Docker",
+      "detect": {
+        "process": ["Docker Desktop.exe"],
+        "path": ["%LOCALAPPDATA%\\Docker"]
+      },
+      "caches": [
+        { "path": "%LOCALAPPDATA%\\Docker\\wsl", "kind": "data", "lock_name": true, "confidence": "medium" }
+      ],
+      "note": "wsl 目录是虚拟磁盘，Docker Desktop 设置里可直接改磁盘位置，优先用官方"
+    },
+    {
+      "id": "npm",
+      "name": "npm 缓存",
+      "vendor": "npm",
+      "detect": { "path": ["%APPDATA%\\npm-cache"] },
+      "caches": [
+        { "path": "%APPDATA%\\npm-cache", "kind": "cache", "lock_name": false, "confidence": "high" }
+      ],
+      "official_env": { "var": "npm_config_cache", "desc": "官方支持，npm config set cache 即可改" },
+      "note": "可用 npm cache clean --force 直接清理，不必迁移"
+    },
+    {
+      "id": "yarn",
+      "name": "Yarn 缓存",
+      "vendor": "Yarn",
+      "detect": { "path": ["%LOCALAPPDATA%\\Yarn\\Cache"] },
+      "caches": [
+        { "path": "%LOCALAPPDATA%\\Yarn\\Cache", "kind": "cache", "lock_name": false, "confidence": "high" }
+      ],
+      "official_env": { "var": "YARN_CACHE_FOLDER", "desc": "官方支持" },
+      "note": ""
+    },
+    {
+      "id": "pip",
+      "name": "pip 缓存",
+      "vendor": "PyPA",
+      "detect": { "path": ["%LOCALAPPDATA%\\pip\\Cache"] },
+      "caches": [
+        { "path": "%LOCALAPPDATA%\\pip\\Cache", "kind": "cache", "lock_name": false, "confidence": "high" }
+      ],
+      "official_env": { "var": "PIP_CACHE_DIR", "desc": "官方支持" },
+      "note": "可用 pip cache purge 清理"
+    },
+    {
+      "id": "cargo",
+      "name": "Cargo 缓存",
+      "vendor": "Rust",
+      "detect": { "path": ["%USERPROFILE%\\.cargo\\registry"] },
+      "caches": [
+        { "path": "%USERPROFILE%\\.cargo\\registry", "kind": "cache", "lock_name": false, "confidence": "high" },
+        { "path": "%USERPROFILE%\\.cargo\\git", "kind": "cache", "lock_name": false, "confidence": "high" }
+      ],
+      "official_env": { "var": "CARGO_HOME", "desc": "官方支持，但会连带移动工具链，需谨慎" },
+      "note": "只迁 registry 与 git 子目录，不要把整个 .cargo 搬走"
+    },
+    {
+      "id": "nuget",
+      "name": "NuGet 包缓存",
+      "vendor": "Microsoft",
+      "detect": { "path": ["%USERPROFILE%\\.nuget\\packages"] },
+      "caches": [
+        { "path": "%USERPROFILE%\\.nuget\\packages", "kind": "cache", "lock_name": false, "confidence": "high" }
+      ],
+      "official_env": { "var": "NUGET_PACKAGES", "desc": "官方支持" },
+      "note": ""
+    },
+    {
+      "id": "gradle",
+      "name": "Gradle 缓存",
+      "vendor": "Gradle",
+      "detect": { "path": ["%USERPROFILE%\\.gradle\\caches"] },
+      "caches": [
+        { "path": "%USERPROFILE%\\.gradle\\caches", "kind": "cache", "lock_name": false, "confidence": "high" }
+      ],
+      "official_env": { "var": "GRADLE_USER_HOME", "desc": "官方支持" },
+      "note": ""
+    },
+    {
+      "id": "unity",
+      "name": "Unity",
+      "vendor": "Unity",
+      "detect": {
+        "process": ["Unity.exe", "UnityHub.exe"],
+        "path": ["%APPDATA%\\UnityHub", "%LOCALAPPDATA%\\Unity"]
+      },
+      "caches": [
+        { "path": "%LOCALAPPDATA%\\Unity\\cache", "kind": "cache", "lock_name": true, "confidence": "medium" },
+        { "path": "%APPDATA%\\UnityHub", "kind": "data", "lock_name": true, "confidence": "low" }
+      ],
+      "note": "Unity Hub 安装编辑器时可选路径，优先用官方"
+    }
+  ]
+}

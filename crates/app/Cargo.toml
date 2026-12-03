@@ -1,0 +1,28 @@
+[package]
+name = "anchorpoint"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "定锚 Anchorpoint — 把 C 盘的东西搬到别处，程序照常用"
+
+[[bin]]
+name = "Anchorpoint"
+path = "src/main.rs"
+
+[dependencies]
+anchorpoint-ai = { workspace = true }
+anchorpoint-core = { workspace = true }
+anchorpoint-ui = { workspace = true }
+anchorpoint-platform = { workspace = true }
+anchorpoint-engine = { workspace = true }
+anchorpoint-mover = { workspace = true }
+anchorpoint-wof = { workspace = true }
+anchorpoint-analyze = { workspace = true }
+anyhow = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.58", features = ["Win32_Foundation", "Win32_System_Threading"] }
+rfd = "0.15"

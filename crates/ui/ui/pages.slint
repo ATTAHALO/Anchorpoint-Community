@@ -1,0 +1,776 @@
+// 九个页面的骨架：结构先立住，数据后续接入
+
+import { Theme, Card, Btn, Chk, Field } from "theme.slint";
+
+// 列表行：四个视图共用同一结构，避免为每种视图各写一套
+export struct RowItem {
+    name: string,
+    detail: string,
+    size-text: string,
+    ratio: float,
+}
+
+export struct ProviderItem {
+    id: string,
+    name: string,
+    active: bool,
+}
+
+export struct SkillItem {
+    id: string,
+    name: string,
+    icon: string,
+    desc: string,
+    active: bool,
+    local: bool,
+}
+
+export struct ChatMsg {
+    role: string,
+    text: string,
+}
+import { ScrollView } from "std-widgets.slint";
+
+// ── 列表行：四个视图共用 ─────────────────
+export component RowView inherits Rectangle {
+    in property <RowItem> data;
+    height: 30px;
+    horizontal-stretch: 1;
+
+    Text {
+        x: 2px; y: 2px;
+        width: parent.width - 98px;
+        text: root.data.name;
+        color: Theme.text-primary;
+        font-size: 11px;
+        overflow: elide;
+    }
+    Text {
+        x: parent.width - 94px; y: 2px;
+        width: 92px;
+        text: root.data.size-text;
+        color: Theme.text-secondary;
+        font-size: 11px;
+        horizontal-alignment: right;
+    }
+    Text {
+        x: 2px; y: 16px;
+        width: parent.width - 98px;
+        text: root.data.detail;
+        color: Theme.text-muted;
+        font-size: 9px;
+        overflow: elide;
+    }
+    Rectangle {
+        x: 0; y: parent.height - 2px;
+        width: parent.width * root.data.ratio;
+        height: 2px;
+        border-radius: 1px;
+        background: Theme.accent-soft;
+    }
+}
+
+// ── 1. 仪表盘 ─────────────────────────────
+export component Dashboard inherits VerticalLayout {
+    padding: Theme.pad * 1.5;
+    spacing: Theme.gap;
+    in-out property <string> free-text: "扫描后可读";
+    in-out property <string> reclaim-text: "来自推荐项合计";
+    in-out property <string> migrated-text: "累计体积";
+    callback start-scan();
+    callback open-recommend();
+
+    Text { text: "仪表盘"; color: Theme.text-primary; font-size: Theme.font-h1; font-weight: 700; }
+    Text { text: "C 盘还剩多少、能腾出多少、下一步做什么"; color: Theme.text-muted; font-size: 12px; }
+
+    HorizontalLayout {
+        spacing: Theme.gap;
+        Card { title: "C 盘剩余"; subtitle: root.free-text; min-width: 180px; }
+        Card { title: "可释放"; subtitle: root.reclaim-text; min-width: 180px; }
+        Card { title: "已迁移"; subtitle: root.migrated-text; min-width: 180px; }
+    }
+
+    // 一键推荐：入口放在仪表盘，不用去找菜单
+    Rectangle {
+        background: Theme.card;
+        border-radius: Theme.radius;
+        border-width: 1px;
+        border-color: Theme.border;
+        height: 76px;
+        HorizontalLayout {
+            padding: Theme.pad;
+            spacing: Theme.gap;
+            VerticalLayout {
+                alignment: center;
+                spacing: 4px;
+                Text { text: "一键推荐"; color: Theme.text-primary; font-size: 15px; font-weight: 600; }
+                Text { text: "按置信度分级：确定可搬 / 建议搬 / 谨慎"; color: Theme.text-muted; font-size: 12px; }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            Btn { text: "看推荐"; primary: true; width: 96px; clicked => { root.open-recommend(); } }
+        }
+    }
+
+    // 主操作区
+    Rectangle {
+        vertical-stretch: 1;
+        background: Theme.card;
+        border-radius: Theme.radius;
+        border-width: 1px;
+        border-color: Theme.border;
+        VerticalLayout {
+            padding: Theme.pad * 1.4;
+            spacing: 10px;
+            alignment: center;
+            Text { text: "开始扫描"; color: Theme.text-primary; font-size: 17px; font-weight: 600; horizontal-alignment: center; }
+            Text { text: "先看清谁在占地方。扫描只读，不动任何文件。"; color: Theme.text-muted; font-size: 12px; horizontal-alignment: center; }
+            Rectangle { height: 6px; }
+            HorizontalLayout {
+                alignment: center;
+                Btn { text: "扫描 C 盘缓存位置"; primary: true; width: 180px; clicked => { root.start-scan(); } }
+            }
+        }
+    }
+}
+
+// ── 2. 软件列表 ───────────────────────────
+export component AppsPage inherits VerticalLayout {
+    padding: Theme.pad * 1.5;
+    spacing: Theme.gap;
+
+    Text { text: "软件列表"; color: Theme.text-primary; font-size: Theme.font-h1; font-weight: 700; }
+    Text { text: "识别已安装应用及其缓存目录"; color: Theme.text-muted; font-size: 12px; }
+
+    HorizontalLayout {
+        spacing: 8px;
+        Field { placeholder: "搜索软件名"; horizontal-stretch: 1; }
+        Btn { text: "重新扫描"; }
+    }
+
+    Rectangle {
+        vertical-stretch: 1;
+        Card { title: "尚未扫描"; subtitle: "点击「重新扫描」开始识别"; }
+    }
+}
+
+// ── 3. AI 缓存中心 ────────────────────────
+
+// ── 通用容器：唯一子元素是带内边距的竖排布局，外部内容进 @children ──
+export component Panel inherits Rectangle {
+    in property <length> pad: 12px;
+    in property <length> gap: 8px;
+    background: Theme.card;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: Theme.border;
+
+    VerticalLayout {
+        padding: root.pad;
+        spacing: root.gap;
+        @children
+    }
+}
+
+// ── 3. AI 助手（总入口）────────────────────
+component ProviderChip inherits Rectangle {
+    in property <ProviderItem> data;
+    callback clicked();
+    height: 30px;
+    min-width: 72px;
+    horizontal-stretch: 1;
+    border-radius: 7px;
+    background: root.data.active ? Theme.accent-soft : (ta.has-hover ? Theme.card-hover : transparent);
+    border-width: 1px;
+    border-color: root.data.active ? Theme.accent : Theme.border;
+
+    Text {
+        text: root.data.name;
+        color: root.data.active ? Theme.accent : Theme.text-secondary;
+        font-size: 10px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    ta := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+component SkillRow inherits Rectangle {
+    in property <SkillItem> data;
+    callback clicked();
+    height: 50px;
+    border-radius: 8px;
+    background: root.data.active ? Theme.accent-soft : (ta.has-hover ? Theme.card-hover : transparent);
+    border-width: 1px;
+    border-color: root.data.active ? Theme.accent : transparent;
+
+    Text {
+        x: 9px; y: 8px;
+        text: root.data.icon;
+        color: root.data.active ? Theme.accent : Theme.text-muted;
+        font-size: 13px;
+    }
+    Text {
+        x: 28px; y: 6px;
+        width: parent.width - 36px;
+        text: root.data.name + (root.data.local ? "  · 本地" : "");
+        color: root.data.active ? Theme.accent : Theme.text-primary;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    Text {
+        x: 28px; y: 24px;
+        width: parent.width - 36px;
+        text: root.data.desc;
+        color: Theme.text-muted;
+        font-size: 10px;
+        wrap: word-wrap;
+        max-height: 22px;
+        overflow: elide;
+    }
+    ta := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+component ChatBubble inherits Rectangle {
+    in property <bool> from-user: false;
+    in property <string> text-body: "";
+    height: body.preferred-height + 20px;
+    border-radius: 8px;
+    background: root.from-user ? Theme.card-hover : Theme.accent-soft;
+    border-width: 1px;
+    border-color: root.from-user ? Theme.border : transparent;
+
+    Rectangle {
+        x: 0; y: 8px;
+        width: 2px;
+        height: parent.height - 16px;
+        border-radius: 1px;
+        background: root.from-user ? Theme.text-muted : Theme.accent;
+    }
+    body := Text {
+        x: 12px; y: 9px;
+        width: parent.width - 22px;
+        text: root.text-body;
+        color: root.from-user ? Theme.text-secondary : Theme.text-primary;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+}
+
+export component AiPage inherits VerticalLayout {
+    padding: Theme.pad * 1.2;
+    spacing: 10px;
+
+    in-out property <[ProviderItem]> providers;
+    in-out property <[SkillItem]> skills;
+    in-out property <[ChatMsg]> messages;
+    in-out property <string> model-text;
+    in-out property <string> key-text;
+    in-out property <string> endpoint-text;
+    in-out property <string> hotkey-text;
+    in-out property <string> status-text;
+    in-out property <string> notes-text;
+    in-out property <bool> busy: false;
+
+    callback pick-provider(string);
+    callback pick-skill(string);
+    callback edit-model(string);
+    callback edit-key(string);
+    callback edit-endpoint(string);
+    callback edit-hotkey(string);
+    callback apply-hotkey();
+    callback test-connection();
+    callback send(string);
+    callback clear-chat();
+
+    // 标题
+    HorizontalLayout {
+        spacing: 10px;
+        VerticalLayout {
+            spacing: 2px;
+            Text { text: "AI 助手"; color: Theme.text-primary; font-size: Theme.font-h1; font-weight: 700; }
+            Text { text: "十家厂商 · 八个技能 · 可绑全局快捷键随时唤起"; color: Theme.text-muted; font-size: 12px; }
+        }
+        Rectangle { horizontal-stretch: 1; }
+        Text {
+            text: root.busy ? "思考中…" : root.status-text;
+            color: root.busy ? Theme.warning : Theme.text-muted;
+            font-size: 11px;
+            vertical-alignment: center;
+        }
+    }
+
+    // 接入条
+    Panel {
+        gap: 7px;
+        Text { text: "接入"; color: Theme.text-secondary; font-size: 11px; font-weight: 600; }
+
+        HorizontalLayout {
+            spacing: 4px;
+            for p in root.providers : ProviderChip {
+                data: p;
+                clicked => { root.pick-provider(p.id); }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 7px;
+            model-field := Field {
+                text: root.model-text;
+                placeholder: "模型";
+                width: 200px;
+                edited => { root.edit-model(model-field.text); }
+            }
+            key-field := Field {
+                text: root.key-text;
+                placeholder: "API Key（只存在本机 %APPDATA%\\Anchorpoint\\ai.json）";
+                horizontal-stretch: 1;
+                edited => { root.edit-key(key-field.text); }
+            }
+            Btn { text: "测试连接"; width: 84px; clicked => { root.test-connection(); } }
+        }
+
+        HorizontalLayout {
+            spacing: 7px;
+            endpoint-field := Field {
+                text: root.endpoint-text;
+                placeholder: "端点（留空用内置地址；自建网关填这里）";
+                horizontal-stretch: 1;
+                edited => { root.edit-endpoint(endpoint-field.text); }
+            }
+            hotkey-field := Field {
+                text: root.hotkey-text;
+                placeholder: "Ctrl+Alt+A";
+                width: 128px;
+                edited => { root.edit-hotkey(hotkey-field.text); }
+            }
+            Btn { text: "绑定热键"; width: 84px; clicked => { root.apply-hotkey(); } }
+        }
+    }
+
+    // 主体：技能书 + 对话
+    HorizontalLayout {
+        spacing: 10px;
+        vertical-stretch: 1;
+
+        Panel {
+            width: 252px;
+            pad: 10px;
+            gap: 6px;
+            Text { text: "技能书"; color: Theme.text-secondary; font-size: 11px; font-weight: 600; }
+
+            ScrollView {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    spacing: 3px;
+                    for s in root.skills : SkillRow {
+                        data: s;
+                        clicked => { root.pick-skill(s.id); }
+                    }
+                }
+            }
+
+            Rectangle { height: 1px; background: Theme.border; }
+            Text { text: "技能内嵌的注意事项"; color: Theme.text-muted; font-size: 10px; }
+            Text {
+                text: root.notes-text;
+                color: Theme.text-muted;
+                font-size: 10px;
+                wrap: word-wrap;
+                max-height: 74px;
+                overflow: elide;
+            }
+        }
+
+        Panel {
+            horizontal-stretch: 1;
+            pad: 10px;
+            gap: 7px;
+
+            HorizontalLayout {
+                Text { text: "对话"; color: Theme.text-secondary; font-size: 11px; font-weight: 600; vertical-alignment: center; }
+                Rectangle { horizontal-stretch: 1; }
+                Btn { text: "清空"; width: 56px; height: 24px; clicked => { root.clear-chat(); } }
+            }
+
+            ScrollView {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    spacing: 6px;
+                    if root.messages.length == 0 : Text {
+                        text: "选一个技能，在下面输入。本地技能「该搬不该搬」「体积速查」不填 Key 也能用。";
+                        color: Theme.text-muted;
+                        font-size: 11px;
+                        wrap: word-wrap;
+                    }
+                    for msg in root.messages : ChatBubble { from-user: msg.role == "user"; text-body: msg.text; }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 7px;
+                draft-field := Field {
+                    text: "";
+                    placeholder: "输入路径或问题，回车发送";
+                    horizontal-stretch: 1;
+                    accepted => { root.send(draft-field.text); draft-field.text = ""; }
+                }
+                Btn {
+                    text: "发送";
+                    primary: true;
+                    width: 68px;
+                    enabled: !root.busy;
+                    clicked => { root.send(draft-field.text); draft-field.text = ""; }
+                }
+            }
+        }
+    }
+}
+
+// ── 4. 磁盘地图（四视图）──────────────────
+export component DiskMap inherits VerticalLayout {
+    padding: Theme.pad * 1.5;
+    spacing: Theme.gap;
+
+    in-out property <int> view-mode: 3;
+    callback view-changed(int);
+    in-out property <[RowItem]> big-files;
+    in-out property <[RowItem]> piles;
+    in-out property <[RowItem]> shells;
+    in-out property <[RowItem]> dups;
+    in-out property <bool> scanning: false;
+    in-out property <string> status-text: "尚未扫描";
+
+    HorizontalLayout {
+        spacing: 10px;
+        VerticalLayout {
+            spacing: 2px;
+            Text { text: "磁盘地图"; color: Theme.text-primary; font-size: Theme.font-h1; font-weight: 700; }
+            Text { text: "扫一遍，看清谁在占地方"; color: Theme.text-muted; font-size: 12px; }
+        }
+        Rectangle { horizontal-stretch: 1; }
+        VerticalLayout {
+            alignment: center;
+            Text {
+                text: root.scanning ? "扫描中…" : root.status-text;
+                color: Theme.text-muted;
+                font-size: 11px;
+                horizontal-alignment: right;
+            }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 6px;
+        Btn { text: "树图"; primary: root.view-mode == 0; width: 72px; clicked => { root.view-mode = 0; root.view-changed(0); } }
+        Btn { text: "空壳"; primary: root.view-mode == 1; width: 72px; clicked => { root.view-mode = 1; root.view-changed(1); } }
+        Btn { text: "重复"; primary: root.view-mode == 2; width: 72px; clicked => { root.view-mode = 2; root.view-changed(2); } }
+        Btn { text: "大文件"; primary: root.view-mode == 3; width: 82px; clicked => { root.view-mode = 3; root.view-changed(3); } }
+        Rectangle { horizontal-stretch: 1; }
+    }
+
+    // 树图：用最大文件占比条替代
+    if root.view-mode == 0 : Panel {
+        vertical-stretch: 1;
+        Text { text: "占用最多的是这些文件"; color: Theme.text-secondary; font-size: 11px; }
+        ScrollView {
+            VerticalLayout {
+                spacing: 4px;
+                for r in root.big-files : RowView { data: r; }
+            }
+        }
+    }
+
+    // 空壳
+    if root.view-mode == 1 : Panel {
+        vertical-stretch: 1;
+        Text { text: "空目录（只是壳，里面没有文件）"; color: Theme.text-secondary; font-size: 11px; }
+        ScrollView {
+            VerticalLayout {
+                spacing: 4px;
+                for r in root.shells : RowView { data: r; }
+            }
+        }
+    }
+
+    // 重复
+    if root.view-mode == 2 : Panel {
+        vertical-stretch: 1;
+        Text { text: "内容相同的文件组"; color: Theme.text-secondary; font-size: 11px; }
+        ScrollView {
+            VerticalLayout {
+                spacing: 4px;
+                for r in root.dups : RowView { data: r; }
+            }
+        }
+    }
+
+    // 大文件：上下两个列表同时可见
+    if root.view-mode == 3 : VerticalLayout {
+        spacing: 8px;
+        vertical-stretch: 1;
+
+        Panel {
+            vertical-stretch: 1;
+            pad: 10px;
+            gap: 4px;
+            Text { text: "单个大文件"; color: Theme.text-secondary; font-size: 11px; }
+            ScrollView {
+                VerticalLayout {
+                    spacing: 3px;
+                    for r in root.big-files : RowView { data: r; }
+                }
+            }
+        }
+
+        Panel {
+            vertical-stretch: 1;
+            pad: 10px;
+            gap: 4px;
+            Text { text: "小文件堆（单个不大，合起来惊人）"; color: Theme.text-secondary; font-size: 11px; }
+            ScrollView {
+                VerticalLayout {
+                    spacing: 3px;
+                    for r in root.piles : RowView { data: r; }
+                }
+            }
+        }
+    }
+}
+
+// ── 5. 程序分析器 ─────────────────────────
+export component Analyzer inherits VerticalLayout {
+    padding: Theme.pad * 1.5;
+    spacing: Theme.gap;
+
+    Text { text: "程序分析器"; color: Theme.text-primary; font-size: Theme.font-h1; font-weight: 700; }
+    Text { text: "选一个 EXE，看它把数据写在哪、能搬什么"; color: Theme.text-muted; font-size: 12px; }
+
+    Panel {
+        gap: 8px;
+        Text { text: "选择程序"; color: Theme.text-secondary; font-size: 11px; font-weight: 600; }
+        HorizontalLayout {
+            spacing: 8px;
+            Field { placeholder: "C:\\Program Files\\SomeApp\\app.exe"; horizontal-stretch: 1; }
+            Btn { text: "浏览"; width: 64px; }
+            Btn { text: "分析"; primary: true; width: 64px; }
+        }
+    }
+
+    Panel {
+        vertical-stretch: 1;
+        Text { text: "分析结果"; color: Theme.text-secondary; font-size: 11px; font-weight: 600; }
+        Text {
+            text: "选好程序后点「分析」。判断依据是文件特征与目录命名，不会上传 EXE。\n\n可识别：Electron、.NET、Unity、原生 Win32、Python 打包程序。";
+            color: Theme.text-muted;
+            font-size: 12px;
+            wrap: word-wrap;
+        }
+    }
+}
+
+// ── 6. 链接工坊 ───────────────────────────
+export component Workshop inherits VerticalLayout {
+    padding: Theme.pad * 1.5;
+    spacing: Theme.gap;
+
+    in-out property <string> source-path;
+    in-out property <string> target-path;
+    in-out property <string> progress-text;
+    in-out property <bool> busy: false;
+    in-out property <bool> dry-run: false;
+
+    callback pick-source();
+    callback pick-target();
+    callback start();
+    callback set-dry-run(bool);
+
+    Text { text: "链接工坊"; color: Theme.text-primary; font-size: Theme.font-h1; font-weight: 700; }
+    Text { text: "把目录搬到别处，原位留一个联接，程序照常用"; color: Theme.text-muted; font-size: 12px; }
+
+    Panel {
+        gap: 9px;
+        Text { text: "源目录（要搬走的）"; color: Theme.text-secondary; font-size: 11px; font-weight: 600; }
+        HorizontalLayout {
+            spacing: 8px;
+            Field {
+                text: root.source-path;
+                placeholder: "C:\\Users\\你\\AppData\\Local\\Doubao";
+                horizontal-stretch: 1;
+            }
+            Btn { text: "选择"; width: 64px; clicked => { root.pick-source(); } }
+        }
+
+        Text { text: "目标位置（搬到哪）"; color: Theme.text-secondary; font-size: 11px; font-weight: 600; }
+        HorizontalLayout {
+            spacing: 8px;
+            Field {
+                text: root.target-path;
+                placeholder: "D:\\Anchorpoint\\Doubao";
+                horizontal-stretch: 1;
+            }
+            Btn { text: "选择"; width: 64px; clicked => { root.pick-target(); } }
+        }
+
+        HorizontalLayout {
+            spacing: 10px;
+            Chk {
+                checked: root.dry-run;
+                label: "预演（只统计体积和文件数，不动任何东西）";
+                toggled => { root.set-dry-run(self.checked); }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            Btn {
+                text: root.busy ? "进行中…" : (root.dry-run ? "开始预演" : "开始迁移");
+                primary: true;
+                width: 108px;
+                enabled: !root.busy;
+                clicked => { root.start(); }
+            }
+        }
+    }
+
+    Panel {
+        vertical-stretch: 1;
+        Text { text: "进度"; color: Theme.text-secondary; font-size: 11px; font-weight: 600; }
+        Text {
+            text: root.progress-text == "" ? "还没开始。建议先勾「预演」跑一遍，确认体积和文件数对得上，再去掉勾真搬。" : root.progress-text;
+            color: root.busy ? Theme.warning : Theme.text-muted;
+            font-size: 12px;
+            wrap: word-wrap;
+        }
+    }
+}
+
+// ── 7. 链接管理 ───────────────────────────
+export component LinksPage inherits VerticalLayout {
+    padding: Theme.pad * 1.5;
+    spacing: Theme.gap;
+
+    HorizontalLayout {
+        spacing: 10px;
+        VerticalLayout {
+            spacing: 2px;
+            Text { text: "链接管理"; color: Theme.text-primary; font-size: Theme.font-h1; font-weight: 700; }
+            Text { text: "所有已建立的联接，可验证、可回滚"; color: Theme.text-muted; font-size: 12px; }
+        }
+        Rectangle { horizontal-stretch: 1; }
+        Btn { text: "刷新"; width: 68px; }
+    }
+
+    Panel {
+        vertical-stretch: 1;
+        Text { text: "已建立的链接"; color: Theme.text-secondary; font-size: 11px; font-weight: 600; }
+        Text {
+            text: "暂无记录。\n\n完成一次迁移后，这里会列出：源路径、目标路径、体积、创建时间。\n回滚会把文件搬回原处并删除联接，全程有校验。";
+            color: Theme.text-muted;
+            font-size: 12px;
+            wrap: word-wrap;
+        }
+    }
+}
+
+// ── 8. 历史记录 ───────────────────────────
+export component HistoryPage inherits VerticalLayout {
+    padding: Theme.pad * 1.5;
+    spacing: Theme.gap;
+
+    HorizontalLayout {
+        spacing: 10px;
+        VerticalLayout {
+            spacing: 2px;
+            Text { text: "历史记录"; color: Theme.text-primary; font-size: Theme.font-h1; font-weight: 700; }
+            Text { text: "每一次迁移、回滚、校验都有据可查"; color: Theme.text-muted; font-size: 12px; }
+        }
+        Rectangle { horizontal-stretch: 1; }
+        Btn { text: "导出"; width: 68px; }
+    }
+
+    Panel {
+        vertical-stretch: 1;
+        Text { text: "记录"; color: Theme.text-secondary; font-size: 11px; font-weight: 600; }
+        Text {
+            text: "存于 %APPDATA%\\Anchorpoint\\anchorpoint.jsonl，追加写入，不会因为一次异常丢失全部历史。\n\n当前还没有记录。";
+            color: Theme.text-muted;
+            font-size: 12px;
+            wrap: word-wrap;
+        }
+    }
+}
+
+// ── 9. 设置 ───────────────────────────────
+export component SettingsPage inherits VerticalLayout {
+    padding: Theme.pad * 1.5;
+    spacing: Theme.gap;
+
+    Text { text: "设置"; color: Theme.text-primary; font-size: Theme.font-h1; font-weight: 700; }
+    Text { text: "外观、迁移策略、自身缓存"; color: Theme.text-muted; font-size: 12px; }
+
+    ScrollView {
+        vertical-stretch: 1;
+        VerticalLayout {
+            spacing: 10px;
+
+            Panel {
+                Text { text: "外观"; color: Theme.text-secondary; font-size: 11px; font-weight: 600; }
+                Text { text: "主题：暗黑 / 明亮 / 炫彩。所有控件走同一套语义色，切换时不会出现某个角落不跟。"; color: Theme.text-muted; font-size: 12px; wrap: word-wrap; }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Btn { text: "暗黑"; width: 76px; }
+                    Btn { text: "明亮"; width: 76px; }
+                    Btn { text: "炫彩"; width: 76px; }
+                }
+            }
+
+            Panel {
+                Text { text: "迁移策略"; color: Theme.text-secondary; font-size: 11px; font-weight: 600; }
+                Text { text: "校验等级：快速（大小+时间）/ 标准（加哈希抽样）/ 严格（全量哈希）。默认标准。"; color: Theme.text-muted; font-size: 12px; wrap: word-wrap; }
+                Chk { checked: true; label: "迁移前检查程序是否在运行"; }
+                Chk { checked: true; label: "迁移后自动验证联接可读"; }
+            }
+
+            Panel {
+                Text { text: "程序自身的缓存"; color: Theme.text-secondary; font-size: 11px; font-weight: 600; }
+                Text { text: "定锚会把扫描索引和缩略图缓存在 %APPDATA%\\Anchorpoint\\cache。删掉不影响迁移记录。"; color: Theme.text-muted; font-size: 12px; wrap: word-wrap; }
+                HorizontalLayout {
+                    Btn { text: "清理缓存"; width: 90px; }
+                }
+            }
+
+            Panel {
+                Text { text: "关于"; color: Theme.text-secondary; font-size: 11px; font-weight: 600; }
+                Text { text: "定锚 社区版 1.0.0\nCopyright © 2026 attahalo (光明环星).\nAGPL-3.0-or-later · 完整源代码随程序提供"; color: Theme.text-muted; font-size: 11px; wrap: word-wrap; }
+            }
+        }
+    }
+}
+
+// ── 3b. AI 缓存中心（模型目录）────────────
+export component AiCachePage inherits VerticalLayout {
+    padding: Theme.pad * 1.5;
+    spacing: Theme.gap;
+
+    Text { text: "AI 缓存中心"; color: Theme.text-primary; font-size: Theme.font-h1; font-weight: 700; }
+    Text { text: "Ollama / LM Studio / HuggingFace / ComfyUI 的模型目录，通常是 C 盘最大的单一占用"; color: Theme.text-muted; font-size: 12px; }
+
+    Panel {
+        Text { text: "共享提醒"; color: Theme.text-secondary; font-size: 11px; font-weight: 600; }
+        Text {
+            text: "Ollama 的 blobs 被多个模型共用。删任何一个模型前，必须先看它的 manifest 引用了哪些 blob —— 直接删目录会让其他模型一起坏掉。\n\n要省空间，优先把整个 models 目录搬到别的盘再建联接，而不是删单个模型。";
+            color: Theme.text-muted;
+            font-size: 12px;
+            wrap: word-wrap;
+        }
+    }
+
+    Panel {
+        vertical-stretch: 1;
+        Text { text: "已检测到的模型目录"; color: Theme.text-secondary; font-size: 11px; font-weight: 600; }
+        Text {
+            text: "常见位置：\n  %USERPROFILE%\\.ollama\\models\n  %USERPROFILE%\\.cache\\huggingface\n  %LOCALAPPDATA%\\LM-Studio\\models\n  ComfyUI\\models\n\n用「磁盘地图」扫描后可看到各自体积。";
+            color: Theme.text-muted;
+            font-size: 12px;
+            wrap: word-wrap;
+        }
+    }
+}
+

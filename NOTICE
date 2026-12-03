@@ -1,0 +1,42 @@
+定锚 社区版 / Anchorpoint Community Edition
+Copyright © 2026 attahalo (光明环星).
+
+本程序是自由软件，依照 GNU Affero 通用公共许可证第 3 版（或你选择的任何更晚版本）
+发布。你可以再分发和/或修改它，但必须遵守该许可证的条款。
+
+本程序分发时希望它有用，但不附带任何担保，甚至不附带适销性或特定用途适用性的
+默示担保。详见 LICENSE 文件（AGPL-3.0 全文）。
+
+源代码获取
+  本程序的完整对应源代码可从以下地址获取：
+  https://github.com/ATTAHALO/anchorpoint
+  若通过二进制分发，接收者有权获得对应源代码；任何修改版本在通过网络提供服务时，
+  也必须向该服务的用户提供源代码。这是 AGPL 第 13 条的要求。
+
+商标声明
+  "定锚"、"Anchorpoint"、"attahalo"、"光明环星" 为版权人的商标。
+  AGPL 授予你复制、修改、分发代码的权利，但不授予使用上述商标的权利。
+  修改版本请更换名称与图标，以免与原版混淆。
+
+第三方组件
+  完整依赖树见 Cargo.lock。主要组件及其许可：
+    Slint 1.19            GPL-3.0 / Royalty-Free 2.0 双许可，本项目按 GPL-3.0 分支使用
+                          （GPLv3 第 13 条允许与 AGPLv3 组合作品）
+    windows-sys           MIT / Apache-2.0
+    jwalk                 MIT
+    rayon                 MIT / Apache-2.0
+    serde / serde_json    MIT / Apache-2.0
+    toml                  MIT / Apache-2.0
+    tracing               MIT
+    parking_lot           MIT / Apache-2.0
+    crossbeam-channel     MIT / Apache-2.0
+    anyhow / thiserror    MIT / Apache-2.0
+    sha2                  MIT / Apache-2.0
+
+免责声明
+  本软件按"现状"提供。迁移文件系统链接存在风险，使用前请自行备份重要数据。
+  作者不对因使用本软件造成的任何直接或间接损失承担责任。
+
+联系
+  hello@attahalo.com
+  https://github.com/ATTAHALO/anchorpoint

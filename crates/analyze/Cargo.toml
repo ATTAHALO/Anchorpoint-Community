@@ -1,0 +1,12 @@
+[package]
+name = "anchorpoint-analyze"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+anchorpoint-core = { workspace = true }
+anchorpoint-engine = { workspace = true }
+anchorpoint-platform = { workspace = true }
+serde_json = { workspace = true }
